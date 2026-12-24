@@ -15,9 +15,11 @@ def check():
             page.on('pageerror',lambda error: errors.append(str(error)))
             page.on('response',lambda r: errors.append(r.url) if r.status>=400 else None)
             origin = f'http://127.0.0.1:{server.server_port}'
+            auth_requests = []
+            page.on('request',lambda r: auth_requests.append(r.url) if r.url.endswith(('/login','/session/restore')) else None)
             page.goto(origin)
-            page.locator('#gate input[type=password]').fill(server.access.issue())
-            page.locator('#gate button').click()
+            assert not page.locator('#gate').is_visible()
+            assert not page.locator('#lockMap').is_visible()
             page.locator('#atlas').wait_for()
             for mode in ('grid','tree','map'):
                 page.locator('#'+mode).click()
@@ -35,6 +37,9 @@ def check():
             page.locator('#atlas').wait_for()
             page.reload()
             page.locator('#atlas').wait_for()
+            assert not auth_requests
+            assert not page.context.cookies()
+            assert not page.locator('#lockMap').count()
             print('Demo browser OK')
         finally:
             browser.close()

@@ -1,6 +1,7 @@
 'use strict';
 const mapRequest=(()=>{
-  const form=document.getElementById('gate'),field=form.querySelector('input');
+  const demo=document.body.dataset.demo==='true';
+  const form=document.getElementById('gate'),field=form?.querySelector('input');
   const json={'Content-Type':'application/json','X-Map':'1'};
   const storageKey='map.resume.v1';
   let key='',proof='',expires=0;
@@ -27,8 +28,9 @@ const mapRequest=(()=>{
     location.replace('/');
   }
   async function request(path,options={}){
-    if(!key||!['/api','/history','/work','/send','/answer','/layout.js','/map.js','/desk.js'].includes(path))throw Error();
-    if(Date.now()>=expires){lock();throw Error()}
+    if(!['/api','/history','/work','/send','/answer','/layout.js','/map.js','/desk.js'].includes(path))throw Error();
+    if(demo)return fetch(path,{...options,redirect:'error',credentials:'omit',cache:'no-store'});
+    if(!key||Date.now()>=expires){lock();throw Error()}
     const r=await fetch(path,{...options,redirect:'error',credentials:'omit',cache:'no-store',
       headers:{...options.headers,Authorization:'Bearer '+key}});
     if(r.status===403){lock(false);throw Error()}
@@ -44,6 +46,17 @@ const mapRequest=(()=>{
         script.onload=resolve;script.onerror=reject;document.head.append(script);
       });
     }finally{URL.revokeObjectURL(script.src);script.remove()}
+  }
+  async function showWorkspace(){
+      document.body.replaceChildren(document.getElementById('workspace').content.cloneNode(true));
+      document.addEventListener('focusin',event=>{
+        if(event.target.matches('input,textarea'))event.target.autocomplete='off';
+      });
+      const lockButton=document.getElementById('lockMap');
+      if(demo)lockButton.remove();
+      else lockButton.onclick=()=>lock();
+      for(const path of ['/layout.js','/map.js','/desk.js'])await load(path);
+      window.dispatchEvent(new Event('map-ready'));
   }
   async function enter(resume){
     field.disabled=true;
@@ -64,11 +77,6 @@ const mapRequest=(()=>{
       if(!resume){
         try{localStorage.setItem(storageKey,proof)}catch{}
       }
-      document.body.replaceChildren(document.getElementById('workspace').content.cloneNode(true));
-      document.addEventListener('focusin',event=>{
-        if(event.target.matches('input,textarea'))event.target.autocomplete='off';
-      });
-      document.getElementById('lockMap').onclick=()=>lock();
       const check=()=>{if(Date.now()>=expires)lock()};
       function scheduleExpiry(){
         if(Date.now()>=expires)return lock();
@@ -80,14 +88,19 @@ const mapRequest=(()=>{
         if((event.key===storageKey||event.key===null)&&saved()!==proof)lock(false);
       });
       addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
-      for(const path of ['/layout.js','/map.js','/desk.js'])await load(path);
-      window.dispatchEvent(new Event('map-ready'));
+      await showWorkspace();
     }catch{
       if(key)return lock();
       form.hidden=false;
       field.disabled=false;field.focus();
       form.querySelector('[role=alert]').textContent=resume?'Сеанс завершён. Введите новый код.':'Вход не выполнен. Проверьте запуск карты и получите новый код в Терминале.';
     }
+  }
+  if(demo){
+    showWorkspace().catch(()=>{
+      document.body.textContent='Не удалось загрузить демоверсию. Обновите страницу.';
+    });
+    return request;
   }
   form.onsubmit=e=>{
     e.preventDefault();

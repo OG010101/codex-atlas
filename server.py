@@ -52,12 +52,19 @@ class Handler(BaseHTTPRequestHandler):
             return False
         return True
 
+    def authorized(self):
+        if self.server.demo is not None:
+            return self.path in ('/api','/layout.js','/map.js','/desk.js','/work','/answer','/history','/send')
+        return self.server.access.valid(self.headers,self.path)
+
     def chat_action(self):
+        if self.server.demo is not None and self.path in ('/login','/session/restore','/lock'):
+            return self.respond(404)
         if (not self.trusted() or not self.headers.get('Origin') or
                 self.headers.get('Sec-Fetch-Site')!='same-origin' or
                 self.headers.get('X-Map')!='1' or
                 self.headers.get_content_type()!='application/json' or
-                (self.path not in ('/login','/session/restore') and not self.server.access.valid(self.headers,self.path))):
+                (self.path not in ('/login','/session/restore') and not self.authorized())):
             return self.respond(403)
         try:
             n=int(self.headers.get('Content-Length','0'))
@@ -142,7 +149,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.trusted():
             return self.respond(403)
         if self.path=='/api' or self.path in ASSETS and self.path not in ('/','/gate.js','/desk.css','/map.css'):
-            if not self.server.access.valid(self.headers,self.path):
+            if not self.authorized():
                 return self.respond(403)
         if self.path=='/api':
             if self.headers.get('X-Map')!='1':
@@ -168,7 +175,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(404)
         content=file.read_bytes()
         if self.server.demo and self.path=='/':
-            content=content.replace(b'<body ',b'<body data-demo="true" ')
+            start=content.index(b'<form id="gate"')
+            end=content.index(b'</form>',start)+len(b'</form>')
+            content=(content[:start]+content[end:]).replace(b'<body ',b'<body data-demo="true" ')
         self.respond(200,content,mime)
 
 class MapServer(ThreadingHTTPServer):
@@ -229,10 +238,11 @@ if __name__=='__main__':
             raise SystemExit('Usage: python3 server.py [--live [--enable-relay]]')
         with make_server(PORT+int(live), live=live) as server:
             print(f'Codex Atlas  http://127.0.0.1:{server.server_port}/  •  Остановка Ctrl+C',flush=True)
-            if not sys.stdin.isatty() or not sys.stdout.isatty():
+            if live and (not sys.stdin.isatty() or not sys.stdout.isatty()):
                 raise SystemExit('Запустите карту из окна Терминала.')
-            server.access = Access(STATE/('live-browser.json' if live else 'demo-browser.json'))
-            threading.Thread(target=server.access.terminal,daemon=True).start()
+            if live:
+                server.access = Access(STATE/'live-browser.json')
+                threading.Thread(target=server.access.terminal,daemon=True).start()
             bridge=listen(server.cloud) if '--enable-relay' in sys.argv else None
             server.relay_enabled=bridge is not None
             if bridge:
