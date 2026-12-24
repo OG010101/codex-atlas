@@ -429,3 +429,8 @@ body[data-demo]::after {
   pointer-events: none;
   z-index: 100;
 }
+
+/* Keep the wordmark and its symbol together in the narrow side panel. */
+#home .brandmark{width:min(148px,100%);height:auto;aspect-ratio:4;stroke:none;color:#071333}
+[data-theme=evening] #home .brandmark{color:#fff}
+@media(max-width:600px){#home .brandmark{width:min(128px,100%)}}

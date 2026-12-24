@@ -337,7 +337,10 @@ function setupNavigation(){
   document.title=projectId?shortName(data.title)+' · Atlas.OG':'Atlas.OG';
   $('atlas').hidden=!!projectId;$('projectBar').hidden=!projectId;
   $('homeLabel').textContent=projectId?'Все проекты':'Atlas.OG';
-  $('home').querySelector('.logo').replaceChildren(icon(projectId?'left':'layers'));
+  const backIcon=$('home').querySelector('.logo');
+  $('home').querySelector('.brandmark').style.display=projectId?'none':'block';
+  backIcon.hidden=$('homeLabel').hidden=!projectId;
+  if(projectId) backIcon.replaceChildren(icon('left'));
   search.placeholder=projectId?'Найти чат':'Проект или чат';
   search.setAttribute('aria-label',search.placeholder);
   for(const k of ['map','grid','tree'])$(k).setAttribute('aria-pressed',String(k===style));
