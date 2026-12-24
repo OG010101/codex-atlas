@@ -433,17 +433,17 @@ body[data-demo]::after {
 /* Atlas.OG */
 #home{gap:11px}
 #home .brandmark,#home .emblem{height:auto;stroke:none}
-#home .brandmark{width:112px;color:#101e38;--dot:#3586d9}
-#home .emblem{width:42px;filter:drop-shadow(0 2px 1px #14233b40) drop-shadow(0 4px 5px #192f5324)}
-[data-theme=evening] #home .brandmark{color:#f5f9ff;--dot:#7ec9ff}
-[data-theme=evening] #home .emblem{filter:drop-shadow(0 2px 1px #111b2d61) drop-shadow(0 4px 4px #0b172537)}
+#home .brandmark{width:112px;color:#101e38;--dot:#8596ab}
+#home .emblem{width:39px;border-radius:26%;box-shadow:0 3px 5px #14233b30}
+[data-theme=evening] #home .brandmark{color:#f5f9ff;--dot:#a7e1ff}
+[data-theme=evening] #home .emblem{--og0:#d1dce5;--og1:#7a8793;--og2:#303942;--og3:#222933;--og4:#697581;--og5:#4e5965;--og6:#36414c;--og7:#94a1ae;--og8:#647281;--og9:#657381;--og10:#242e39;--og11:#c0cede;--og12:#182434;box-shadow:0 3px 5px #111b2d55}
 #home:active .emblem{transform:translateY(1px)}
 @media(max-width:600px){
   #home{gap:9px}
   #home .brandmark{width:99px}
-  #home .emblem{width:38px}
+  #home .emblem{width:35px}
 }
 @media(max-width:360px){
   #home .brandmark{width:89px}
-  #home .emblem{width:34px}
+  #home .emblem{width:32px}
 }

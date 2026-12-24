@@ -27,6 +27,7 @@ def check():
             assert brand.is_visible()
             emblem = page.locator('#home svg.emblem')
             assert emblem.is_visible() and emblem.locator('circle').count() == 6
+            assert emblem.bounding_box()['width'] == 39
             assert emblem.bounding_box()['x'] > brand.bounding_box()['x'] + brand.bounding_box()['width']
             for mode in ('grid','tree','map'):
                 page.locator('#'+mode).click()
