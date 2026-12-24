@@ -338,7 +338,7 @@ function setupNavigation(){
   $('atlas').hidden=!!projectId;$('projectBar').hidden=!projectId;
   $('homeLabel').textContent=projectId?'Все проекты':'Atlas.OG';
   const backIcon=$('home').querySelector('.logo');
-  $('home').querySelector('.brandmark').style.display=projectId?'none':'block';
+  for(const part of $('home').querySelectorAll('.brandmark,.emblem')) part.style.display=projectId?'none':'block';
   backIcon.hidden=$('homeLabel').hidden=!projectId;
   if(projectId) backIcon.replaceChildren(icon('left'));
   search.placeholder=projectId?'Найти чат':'Проект или чат';

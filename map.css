@@ -430,7 +430,20 @@ body[data-demo]::after {
   z-index: 100;
 }
 
-/* Keep the wordmark and its symbol together in the narrow side panel. */
-#home .brandmark{width:min(148px,100%);height:auto;aspect-ratio:4;stroke:none;color:#071333}
-[data-theme=evening] #home .brandmark{color:#fff}
-@media(max-width:600px){#home .brandmark{width:min(128px,100%)}}
+/* Atlas.OG */
+#home{gap:11px}
+#home .brandmark,#home .emblem{height:auto;stroke:none}
+#home .brandmark{width:112px;color:#101e38;--dot:#3586d9}
+#home .emblem{width:42px;filter:drop-shadow(0 2px 1px #14233b40) drop-shadow(0 4px 5px #192f5324)}
+[data-theme=evening] #home .brandmark{color:#f5f9ff;--dot:#7ec9ff}
+[data-theme=evening] #home .emblem{filter:drop-shadow(0 2px 1px #111b2d61) drop-shadow(0 4px 4px #0b172537)}
+#home:active .emblem{transform:translateY(1px)}
+@media(max-width:600px){
+  #home{gap:9px}
+  #home .brandmark{width:99px}
+  #home .emblem{width:38px}
+}
+@media(max-width:360px){
+  #home .brandmark{width:89px}
+  #home .emblem{width:34px}
+}

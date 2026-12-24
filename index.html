@@ -21,28 +21,60 @@
 </form>
 <template id="workspace">
 <header>
-  <button class="brand" id="home" aria-label="Все проекты"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 44" width="176" height="44" stroke="none" class="brandmark" aria-hidden="true">
+  <button class="brand" id="home" aria-label="Все проекты"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 122 44" width="122" height="44" stroke="none" class="brandmark" aria-hidden="true">
 <g fill="currentColor" fill-rule="evenodd">
-  <path d="M0 32.5 7.9 11.6H13L21 32.5H16L14.5 28H6.3L4.7 32.5ZM7.7 24H13L10.4 16.6Z"/>
+  <path d="M0 32.5 8.1 11.6H12.9L21 32.5H16L14.5 28H6.3L4.7 32.5ZM7.7 24H13L10.4 16.6Z"/>
   <path d="M22.3 13H26.7V17.2H30.3V21H26.7V26.9Q26.7 29.8 30.3 28.5V32.3Q22.3 34.5 22.3 27.5V21H20V17.2H22.3Z"/>
   <rect x="32.4" y="11" width="4.4" height="21.5" rx=".55"/>
   <path d="M39.7 18.5Q42.4 16.8 46.4 16.8Q53.2 16.8 53.2 23.4V32.5H49V30.8Q47.3 32.9 44 32.9C37.1 32.9 36.5 23 44.6 23H49Q49 18.7 41.2 21.8ZM49 25.8H45.7C41.5 25.8 42.2 30.9 46.8 29.3Q49 28.6 49 25.8Z"/>
   <path d="M67.3 18.6 65.5 21.6C63.1 20.1 59.6 19.5 59.6 21.3C59.6 23.6 67.8 22.3 67.8 27.9C67.8 33.7 59.8 34.3 54.8 30.7L56.7 27.7C59.7 29.8 63.5 30.2 63.5 28.4C63.5 26.1 55.3 27.2 55.3 21.6C55.3 16.3 62.3 15.5 67.3 18.6Z"/>
-  <rect x="69.3" y="27.9" width="4.9" height="4.9" rx="2.45"/>
-  <path d="M86 11.2A10.85 10.85 0 1 0 86 32.9A10.85 10.85 0 1 0 86 11.2ZM86 15.5A6.1 6.55 0 1 0 86 28.6A6.1 6.55 0 1 0 86 15.5Z"/>
-  <path d="M117.9 14.2 115 17.6C110 13.2 103.1 15.8 103.1 22.1C103.1 27.7 108.5 30.6 113.8 27.5V24.6H109.1V20.7H118.2V29.7C110.4 36.1 98.3 32.8 98.3 22.1C98.3 12.1 110.1 7.9 117.9 14.2Z"/>
+  <rect x="70" y="27.5" width="5.2" height="5.2" rx="2.6" fill="var(--dot,#3586d9)"/>
+  <path transform="translate(1.9 0)" d="M86 11.2A10.85 10.85 0 1 0 86 32.9A10.85 10.85 0 1 0 86 11.2ZM86 15.5A6.1 6.55 0 1 0 86 28.6A6.1 6.55 0 1 0 86 15.5Z"/>
+  <path transform="translate(2.9 0)" d="M117.9 14.2 115 17.6C110 13.2 103.1 15.8 103.1 22.1C103.1 27.7 108.5 30.6 113.8 27.5V24.6H109.1V20.7H118.2V29.7C110.4 36.1 98.3 32.8 98.3 22.1C98.3 12.1 110.1 7.9 117.9 14.2Z"/>
 </g>
-<g transform="translate(132 0)">
-<rect width="44" height="44" rx="9" fill="#071333"/>
-<path d="M22 24V10 M10 18L22 24L34 18 M12 34L22 24L32 34" stroke="#fff" stroke-width="1.9" fill="none"/>
-<g fill="#fff">
-  <circle cx="22" cy="24" r="5.4"/>
-  <circle cx="22" cy="10" r="3.6"/>
-  <circle cx="10" cy="18" r="3.6"/>
-  <circle cx="34" cy="18" r="3.6"/>
-  <circle cx="12" cy="34" r="3.6"/>
-  <circle cx="32" cy="34" r="3.6"/>
-</g>
+</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" stroke="none" class="emblem" aria-hidden="true">
+<defs>
+  <linearGradient id="ogRim" x2=".3" y2="1">
+    <stop stop-color="#f7fbff"/><stop offset=".28" stop-color="#91accc"/>
+    <stop offset=".81" stop-color="#2d4667"/><stop offset="1" stop-color="#071023"/>
+  </linearGradient>
+  <linearGradient id="ogFace" x2=".65" y2="1">
+    <stop stop-color="#46648a"/><stop offset=".42" stop-color="#20375d"/>
+    <stop offset="1" stop-color="#0b1633"/>
+  </linearGradient>
+  <linearGradient id="ogEdge" x2=".12" y2="1">
+    <stop stop-color="#a7c3df"/><stop offset=".46" stop-color="#334d73"/>
+    <stop offset="1" stop-color="#546688"/>
+  </linearGradient>
+  <linearGradient id="ogInlay" x2="0" y2="1">
+    <stop stop-color="#bfdaf4"/><stop offset=".5" stop-color="#f4faff"/><stop offset="1" stop-color="#e6f4ff"/>
+  </linearGradient>
+  <g id="ogNetwork">
+    <path d="M32 33V14 M14 25L32 33L50 25 M18 48L32 33L46 48" fill="none" stroke="currentColor" stroke-width="3.7"/>
+    <g fill="currentColor" stroke="none">
+      <circle cx="32" cy="33" r="8"/>
+      <circle cx="32" cy="14" r="5.4"/>
+      <circle cx="14" cy="25" r="5.4"/>
+      <circle cx="50" cy="25" r="5.4"/>
+      <circle cx="18" cy="48" r="5.4"/>
+      <circle cx="46" cy="48" r="5.4"/>
+    </g>
+  </g>
+  <mask id="ogCut" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+    <use href="#ogNetwork" color="white"/>
+  </mask>
+</defs>
+<rect x="1" y="1" width="62" height="62" rx="15" fill="url(#ogRim)"/>
+<rect x="1.9" y="2.2" width="60.2" height="58.6" rx="14" fill="#0a1429"/>
+<rect x="2.4" y="1.6" width="59.2" height="57.8" rx="13.5" fill="url(#ogFace)" stroke="url(#ogEdge)" stroke-width="1.3"/>
+<use href="#ogNetwork" y="1.1" color="#6480a2"/>
+<use href="#ogNetwork" color="#030b1d"/>
+<g mask="url(#ogCut)">
+  <use href="#ogNetwork" x=".65" y="1.8" color="#547492"/>
+  <g transform="translate(.9 2.45)" mask="url(#ogCut)">
+    <rect x="-1" y="-3" width="65" height="65" fill="url(#ogInlay)"/>
+  </g>
 </g>
 </svg><span hidden class="logo"></span><span hidden id="homeLabel">Atlas.OG</span></button>
   <div class="switch"><button id="map" aria-pressed="false" data-icon="orbit">Карта</button><button id="grid" aria-pressed="true" data-icon="grid">Плитки</button><button id="tree" aria-pressed="false" data-icon="tree">Дерево</button></div>

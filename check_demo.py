@@ -25,7 +25,9 @@ def check():
             assert page.locator('#homeLabel').text_content() == 'Atlas.OG'
             brand = page.locator('#home svg.brandmark')
             assert brand.is_visible()
-            assert brand.locator('circle').count() == 6
+            emblem = page.locator('#home svg.emblem')
+            assert emblem.is_visible() and emblem.locator('circle').count() == 6
+            assert emblem.bounding_box()['x'] > brand.bounding_box()['x'] + brand.bounding_box()['width']
             for mode in ('grid','tree','map'):
                 page.locator('#'+mode).click()
                 assert page.locator('#'+mode).get_attribute('aria-pressed')=='true'
@@ -33,7 +35,7 @@ def check():
             page.get_by_role('button',name='Открыть проект · Планетарий «Орбита»').click()
             page.locator('.hub').wait_for()
             assert page.title().endswith(' · Atlas.OG'), page.title()
-            assert not brand.is_visible()
+            assert not brand.is_visible() and not emblem.is_visible()
             page.locator('#grid').click()
             page.locator('.briefTabs').get_by_text('Задачи').click()
             page.get_by_text('Провести репетицию под куполом').first.wait_for()
