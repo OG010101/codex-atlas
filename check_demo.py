@@ -1,0 +1,46 @@
+"""Optional browser test. Only a synthetic session and localhost are used."""
+from threading import Thread
+from playwright.sync_api import sync_playwright
+from server import make_server
+
+
+def check():
+    with make_server(0) as server, sync_playwright() as playwright:
+        Thread(target=server.serve_forever, daemon=True).start()
+        browser = playwright.chromium.launch()
+        try:
+            page = browser.new_page(viewport={'width':960, 'height':850})
+            page.set_default_timeout(4500)
+            errors = []
+            page.on('pageerror',lambda error: errors.append(str(error)))
+            page.on('response',lambda r: errors.append(r.url) if r.status>=400 else None)
+            origin = f'http://127.0.0.1:{server.server_port}'
+            page.goto(origin)
+            page.locator('#gate input[type=password]').fill(server.access.issue())
+            page.locator('#gate button').click()
+            page.locator('#atlas').wait_for()
+            for mode in ('grid','tree','map'):
+                page.locator('#'+mode).click()
+                assert page.locator('#'+mode).get_attribute('aria-pressed')=='true'
+            page.locator('#theme').click()
+            page.get_by_role('button',name='Открыть проект · Планетарий «Орбита»').click()
+            page.locator('.hub').wait_for()
+            page.locator('#grid').click()
+            page.locator('.briefTabs').get_by_text('Задачи').click()
+            page.get_by_text('Провести репетицию под куполом').first.wait_for()
+            page.locator('.expand').first.click()
+            page.locator('dialog[open]').wait_for()
+            page.locator('#close').click()
+            page.locator('#home').click()
+            page.locator('#atlas').wait_for()
+            page.reload()
+            page.locator('#atlas').wait_for()
+            print('Demo browser OK')
+        finally:
+            browser.close()
+            server.shutdown()
+            assert not errors, errors
+
+
+if __name__=='__main__':
+    check()

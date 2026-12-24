@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru" data-theme="evening">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Codex Atlas</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/map.css">
+<link rel="stylesheet" href="/desk.css">
+<script defer src="/gate.js"></script>
+</head>
+<body spellcheck="false">
+<form id="gate" autocomplete="off" style="margin:12vh auto;width:min(90%,380px);padding:24px;font:16px/1.5 system-ui;color:#edf5ff;background:#263342;border-radius:20px">
+  <strong>Codex Atlas закрыта</strong>
+  <p>Введите одноразовый код из окна Терминала, где запущена карта. Для нового кода нажмите Enter в том окне.</p>
+  <input aria-label="Одноразовый код" style="width:100%;padding:12px;border-radius:8px;background:white;color:#142336" type="password" autocomplete="one-time-code" required maxlength="32" autofocus>
+  <label style="display:block;margin-top:14px"><input id="rememberBrowser" type="checkbox" checked> Запомнить этот браузер на 90 дней</label>
+  <button style="margin:16px 0;padding:12px 18px;background:#b4defe;color:#142336">Открыть карту</button>
+  <div role="alert"></div>
+  <small>Каждое открытие продлевает срок. Без галочки вход действует 12 часов. 🔒 завершает сеанс во всех вкладках. Несохранённые черновики исчезнут.</small>
+</form>
+<template id="workspace">
+<header>
+  <button class="brand" id="home" aria-label="Все проекты"><span class="logo" data-icon="layers"></span><span id="homeLabel">Codex Atlas</span></button>
+  <div class="switch"><button id="map" aria-pressed="false" data-icon="orbit">Карта</button><button id="grid" aria-pressed="true" data-icon="grid">Плитки</button><button id="tree" aria-pressed="false" data-icon="tree">Дерево</button></div>
+  <label class="search" data-icon="search"><input type="search" placeholder="Найти чат" aria-label="Найти чат"></label>
+  <select id="filter" aria-label="Источник"><option value="">Все чаты</option><option>Codex</option><option>ChatGPT</option></select>
+  <div class="utilities">
+    <button id="lockMap" title="Заблокировать карту" aria-label="Заблокировать карту">🔒</button>
+    <button id="fresh" title="Свежесть источников">Загрузка…</button>
+    <button type="button" id="theme" aria-label="Вечерний режим" aria-pressed="true" title="Включить дневной режим">
+      <svg aria-hidden="true" class="moon" viewBox="0 0 24 24"><path d="M20.8 14.3A9.1 9.1 0 0 1 9.7 3.2a9 9 0 1 0 11.1 11.1Z"/><path d="M17 3v5m-2.5-2.5h5"/></svg>
+      <svg aria-hidden="true" class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></svg>
+      <span class="moon">Вечер</span><span class="sun">День</span>
+    </button>
+  </div>
+</header>
+<main>
+  <div id="projectBar" hidden><strong id="activeTitle"></strong><span id="activeLinks"></span></div>
+  <section id="atlas" aria-label="Все проекты" hidden></section>
+  <div id="notice" role="status" hidden></div>
+  <div id="view" hidden aria-label="Карта чатов"><div id="world"></div></div>
+  <section id="list" hidden></section>
+  <div id="bar">
+    <button id="stamp" title="Свежесть источников"></button>
+    <div id="nav"><button id="prev" data-icon="left" aria-label="Предыдущий чат"></button><output id="number"></output><button id="next" data-icon="right" aria-label="Следующий чат"></button></div>
+    <div id="zoom"><button id="minus" aria-label="Уменьшить">−</button><output id="scale">100%</output><button id="plus" aria-label="Увеличить">+</button><button id="fit" data-icon="fit" title="Показать все кольца" aria-label="Показать все кольца"></button><button id="reset" data-icon="home" title="К проекту и последнему чату" aria-label="Вернуть к центру"></button></div>
+  </div>
+</main>
+<dialog aria-labelledby="dialogTitle"><div class="dialogHead"><h2 id="dialogTitle"></h2><button id="close" aria-label="Закрыть">×</button></div><div id="body"></div></dialog>
+<dialog id="desk" aria-label="Работа с Codex"></dialog>
+<div id="signals" aria-live="polite"></div>
+</template>
+</body>
+</html>
