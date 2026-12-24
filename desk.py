@@ -28,7 +28,7 @@ class Connection:
         self.ws=ws
         threading.Thread(target=self.read,args=(ws,),daemon=True).start()
         try:
-            self.call('initialize',dict(clientInfo=dict(name='local_project_map',title='Codex Atlas',version='2.0'),
+            self.call('initialize',dict(clientInfo=dict(name='local_project_map',title='Atlas.OG',version='2.0'),
                 capabilities=dict(experimentalApi=True)))
             self.write(dict(method='initialized'))
         except Exception:

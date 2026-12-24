@@ -21,12 +21,15 @@ def check():
             assert not page.locator('#gate').is_visible()
             assert not page.locator('#lockMap').is_visible()
             page.locator('#atlas').wait_for()
+            assert page.title() == 'Atlas.OG', page.title()
+            assert page.locator('#homeLabel').text_content() == 'Atlas.OG'
             for mode in ('grid','tree','map'):
                 page.locator('#'+mode).click()
                 assert page.locator('#'+mode).get_attribute('aria-pressed')=='true'
             page.locator('#theme').click()
             page.get_by_role('button',name='Открыть проект · Планетарий «Орбита»').click()
             page.locator('.hub').wait_for()
+            assert page.title().endswith(' · Atlas.OG'), page.title()
             page.locator('#grid').click()
             page.locator('.briefTabs').get_by_text('Задачи').click()
             page.get_by_text('Провести репетицию под куполом').first.wait_for()

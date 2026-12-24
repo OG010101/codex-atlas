@@ -237,7 +237,7 @@ if __name__=='__main__':
         if set(sys.argv[1:]) - {'--live','--enable-relay'} or ('--enable-relay' in sys.argv and not live):
             raise SystemExit('Usage: python3 server.py [--live [--enable-relay]]')
         with make_server(PORT+int(live), live=live) as server:
-            print(f'Codex Atlas  http://127.0.0.1:{server.server_port}/  •  Остановка Ctrl+C',flush=True)
+            print(f'Atlas.OG  http://127.0.0.1:{server.server_port}/  •  Остановка Ctrl+C',flush=True)
             if live and (not sys.stdin.isatty() or not sys.stdout.isatty()):
                 raise SystemExit('Запустите карту из окна Терминала.')
             if live:

@@ -334,9 +334,9 @@ function showAtlas(home){
   panel.scrollTop=offset;
 }
 function setupNavigation(){
-  document.title=projectId?shortName(data.title)+' · Codex Atlas':'Codex Atlas';
+  document.title=projectId?shortName(data.title)+' · Atlas.OG':'Atlas.OG';
   $('atlas').hidden=!!projectId;$('projectBar').hidden=!projectId;
-  $('homeLabel').textContent=projectId?'Все проекты':'Codex Atlas';
+  $('homeLabel').textContent=projectId?'Все проекты':'Atlas.OG';
   $('home').querySelector('.logo').replaceChildren(icon(projectId?'left':'layers'));
   search.placeholder=projectId?'Найти чат':'Проект или чат';
   search.setAttribute('aria-label',search.placeholder);
