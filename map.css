@@ -448,3 +448,14 @@ body[data-demo]::after {
   #home .brandmark{width:89px}
   #home .emblem{width:32px}
 }
+
+[data-theme=evening] .utilities .language{--muted:#c2d4e8;--ink:#25384c;--paper:#dcf0ff}
+/* Language selection stays available on narrow panels and before sign-in. */
+.language{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:20px;box-shadow:var(--in);font-size:11px;font-weight:700;flex:none}
+.language span{padding:6px 7px;border-radius:15px;color:var(--muted)}
+html[lang=ru] .language [lang=ru],html[lang=en] .language [lang=en]{color:var(--ink);background:var(--paper);box-shadow:0 1px 4px #17253c42}
+.loginLanguage{float:right;margin-left:8px;--muted:#c2d4e8;--ink:#203047;--paper:#eef5ff}
+html[lang=en] body[data-demo]::after{content:"Demo · fictional data · no AI requests"}
+@media(max-width:1130px){header .utilities{gap:8px}#fresh{font-size:0}#fresh:before{margin:0 4px}}
+@media(max-width:1010px) and (min-width:451px){#fresh{font-size:12px}#fresh:before{margin-right:8px}}
+@media(max-width:380px){header .utilities{gap:5px}.language span{padding:6px 4px}}

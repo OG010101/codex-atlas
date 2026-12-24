@@ -29,6 +29,25 @@ def check():
             assert emblem.is_visible() and emblem.locator('circle').count() == 6
             assert emblem.bounding_box()['width'] == 39
             assert emblem.bounding_box()['x'] > brand.bounding_box()['x'] + brand.bounding_box()['width']
+            language = page.locator('#language')
+            language.click(timeout=1500)
+            assert page.locator('html').get_attribute('lang') == 'en'
+            page.get_by_text('3 projects · 11 chats',exact=True).wait_for()
+            page.get_by_role('button',name='Open project · Orbit Planetarium').click()
+            page.locator('#grid').click()
+            page.get_by_text('Opening night script',exact=True).first.wait_for()
+            page.locator('.fullChat').first.click()
+            page.get_by_text('What did we decide about “Opening night script”?',exact=True).wait_for()
+            page.locator('.dclose').click()
+            field = page.locator('.tile textarea').first
+            field.fill('Мой черновик')
+            language.click()
+            assert field.input_value() == 'Мой черновик'
+            language.click()
+            assert field.input_value() == 'Мой черновик'
+            page.reload()
+            page.get_by_text('3 projects · 11 chats',exact=True).wait_for()
+            language.click()
             for mode in ('grid','tree','map'):
                 page.locator('#'+mode).click()
                 assert page.locator('#'+mode).get_attribute('aria-pressed')=='true'

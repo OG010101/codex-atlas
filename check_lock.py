@@ -17,9 +17,11 @@ try:
         page.on('pageerror',lambda err:errors.append(str(err)))
         page.goto('http://127.0.0.1:'+str(s.server_port))
         assert not page.locator('#atlas').count()
+        page.locator('#loginLanguage').click()
+        assert 'Sign in to Atlas.OG' in page.locator('#gate').inner_text()
         for code in ['wrong',s.access.issue()]:
             page.locator('#gate input[type=password]').fill(code)
-            with page.expect_response('**/login') as login:page.locator('#gate button').click()
+            with page.expect_response('**/login') as login:page.locator('#gate button:not([type=button])').click()
             if code=='wrong':assert login.value.status==403
         page.locator('#atlas').wait_for()
         print('Errors',errors,'API calls',s.snapshot.read.call_count)
@@ -46,7 +48,7 @@ try:
         page.clock.install()
         page.reload()
         page.locator('#gate input[type=password]').fill(s.access.issue())
-        page.locator('#gate button').click()
+        page.locator('#gate button:not([type=button])').click()
         page.locator('#atlas').wait_for()
         page.clock.fast_forward(601000)
         assert page.locator('#atlas').is_visible()

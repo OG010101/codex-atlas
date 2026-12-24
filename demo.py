@@ -41,7 +41,7 @@ class Demo:
             for rank, (topic, result) in enumerate(chats):
                 stamp = self.started - (rank * 86400 + index * 3900)
                 self.add(project, topic, 'Что решили по теме «'+topic+'»?', result, stamp,
-                         'ChatGPT' if rank == 2 else 'Codex')
+                         'ChatGPT' if rank == 2 else 'Codex', example=True)
 
     def project(self, title, goal='', status='Проект создан', step='Начать обсуждение', metric='', value=''):
         today = datetime.now(MSK).date()
@@ -56,15 +56,15 @@ class Demo:
         self.projects.append(row)
         return row
 
-    def add(self, project, title, question, answer, stamp, source='Codex', chat=None):
+    def add(self, project, title, question, answer, stamp, source='Codex', chat=None, example=False):
         if chat is None:
-            chat = dict(id=str(uuid4()), title=title, source=source, demo=True,
+            chat = dict(id=str(uuid4()), title=title, source=source, demo=True, example=example,
                         snapshotOnly=source=='ChatGPT', url='#')
             project['chats'].append(chat)
             self.messages[chat['id']] = []
         items = self.messages[chat['id']]
         for role, text in [('user', question), ('assistant', answer)]:
-            items.append(dict(n=len(items)+1, role=role, text=text, at=stamp, images=0, origin='Демо'))
+            items.append(dict(n=len(items)+1, role=role, text=text, at=stamp, images=0, origin='Демо', example=example))
         chat.update(at=stamp, summary=answer, version=digest(items),
                     live=dict(id=str(uuid4()), state='done', end=stamp))
         project['chats'].sort(key=lambda c:-c['at'])

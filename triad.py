@@ -39,10 +39,10 @@ def create(v,rpc):
     return dict(group='sync-'+new_project(v['title'],rpc,DRIVE.parent,names))
 def decision(text):
     if not isinstance(text,str) or '\n' in text.strip() or '?' in text or len(text)>550:return ''
-    m=re.fullmatch(r'(?:решение\s*[:—–-]|(?:мы\s+)?решили(?:\s*[:—–-]|\s+)|(?:я\s+)?(?:утверждаю|подтверждаю решение|принято решение|решил|решила|фиксируем решение)(?:\s*[:—–-]|\s+))\s*(.+)',text.strip(),re.I)
+    m=re.fullmatch(r'(?:(?:decided|approved)\s*:|решение\s*[:—–-]|(?:мы\s+)?решили(?:\s*[:—–-]|\s+)|(?:я\s+)?(?:утверждаю|подтверждаю решение|принято решение|решил|решила|фиксируем решение)(?:\s*[:—–-]|\s+))\s*(.+)',text.strip(),re.I)
     if not m:return ''
     body=m[1].strip()
-    if re.search(r'(?i)(?:может быть|возможно|не принят|пока не реш|предлагаю|как насчёт|под вопросом|например|пароль|токен|api[_ -]?key|секрет|^ли\b|^что ли|^если\b|^бы\b|^вариант[ыа]?\s*[:])',body):return ''
+    if re.search(r'(?i)(?:\b(?:maybe|possibly|proposed|pending|password|token|secret|tentative|undecided|not approved|not decided)\b|^if\b|может быть|возможно|не принят|пока не реш|предлагаю|как насчёт|под вопросом|например|пароль|токен|api[_ -]?key|секрет|^ли\b|^что ли|^если\b|^бы\b|^вариант[ыа]?\s*[:])',body):return ''
     return body if clean(body)==body and body.isprintable() else ''
 def records(h,tid):
     for ms,raw in h.execute("""select created_at_ms,item_json from thread_items where thread_id=?

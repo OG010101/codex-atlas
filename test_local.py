@@ -15,6 +15,13 @@ from work import history
 
 
 class LocalTest(unittest.TestCase):
+    def test_english_decisions(self):
+        from triad import decision
+        self.assertEqual(decision('Decided: Start on Friday'), 'Start on Friday')
+        self.assertEqual(decision('Approved: Summer program'), 'Summer program')
+        for text in ['Decided: Maybe Friday', 'Approved: Is this final?', 'Decided: Not approved', 'Approved: password', 'We discussed Friday']:
+            self.assertEqual(decision(text), '')
+
     def test_discovery_and_decision(self):
         with TemporaryDirectory(dir=Path(__file__).parent) as tmp:
             root = Path(tmp)

@@ -2,12 +2,12 @@
 // Тематический текст привязан к проверенной дате. Итоги берём из доступных веток.
 function projectText(b,chats){
   const sections=[
-    {title:'Где мы сейчас',body:b.status+' '+b.decision},
-    {title:'Следующий шаг',body:b.next}
+    {title:uiText('Где мы сейчас'),body:b.status+' '+b.decision},
+    {title:uiText('Следующий шаг'),body:b.next}
   ];
-  if(b.goal)sections.push({title:'Цель',body:b.goal});
+  if(b.goal)sections.push({title:uiText('Цель'),body:b.goal});
   if(b.note){
-    let heading='По материалам проекта';
+    let heading=uiText('По материалам проекта');
     for(const part of b.note.split(/\n\s*\n/)){
       if(part.startsWith('### ')){
         const [label,...body]=part.slice(4).split('\n');
@@ -19,14 +19,14 @@ function projectText(b,chats){
       heading='';
     }
   }
-  if(b.change&&b.change!==b.status)sections.push({title:'Последнее подтверждённое изменение',body:b.change});
-  if(b.waiting)sections.push({title:'Ждём ответа',body:b.waiting});
+  if(b.change&&b.change!==b.status)sections.push({title:uiText('Последнее подтверждённое изменение'),body:b.change});
+  if(b.waiting)sections.push({title:uiText('Ждём ответа'),body:b.waiting});
   const extracts=chats.filter(c=>c.excerpt).slice(0,3);
-  if(extracts.length)sections.splice(1,0,{title:'Из последних ответов Codex',body:extracts.map(c=>c.title+' · '+c.excerpt).join('\n\n')});
+  if(extracts.length)sections.splice(1,0,{title:uiText('Из последних ответов Codex'),body:extracts.map(c=>c.title+' · '+c.excerpt).join('\n\n')});
   const items=chats.map(c=>({
     id:c.id,title:c.title,source:c.source,
     earlier:!c.excerpt&&!c.summary&&!!c.previous?.summary,at:c.excerpt?(c.live?.end||c.at):c.summary?c.at:c.previous?.at,
-    body:c.excerpt?'Из ответа · '+c.excerpt:c.summary||c.previous?.summary||'Итог ждёт подтверждения.'
+    body:c.excerpt?uiText('Из ответа · ')+c.excerpt:c.summary||c.previous?.summary||uiText('Итог ждёт подтверждения.')
   }));
   return {sections:sections.filter(x=>x.body),items};
 }
@@ -49,13 +49,14 @@ function bindTheme(button){
     const evening=value==='evening';
     document.documentElement.dataset.theme=value;
     button.setAttribute('aria-pressed',String(evening));
-    button.title=evening?'Включить дневной режим':'Включить вечерний режим';
+    button.title=evening?uiText('Включить дневной режим'):uiText('Включить вечерний режим');
   }
   button.onclick=()=>{
     value=value==='evening'?'day':'evening';
     paint();
     try{localStorage.setItem(key,value)}catch{}
   };
+  window.addEventListener('atlas-language',paint);
   paint();
 }
 bindTheme($('theme'));
@@ -90,13 +91,54 @@ function button(name,cls,fn){
 function link(text,url){
   const e=el('a','',text);e.href=url;e.target='_blank';e.rel='noreferrer noopener';e.append(icon('external'));return e;
 }
-const date=s=>s.slice(0,10).split('-').reverse().join('.');
-const fmt=(v,time=true)=>new Intl.DateTimeFormat('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:time?'2-digit':undefined,minute:time?'2-digit':undefined,timeZone:'Europe/Moscow'}).format(new Date(typeof v==='number'?v*1000:v));
-const sourceNames={catalog:'Привязки проектов',telegram:'Журнал Telegram',journal:'Журнал проекта',codex:'Codex',chatgpt:'ChatGPT'};
+const date=s=>document.documentElement.lang==='en'?s.slice(0,10):s.slice(0,10).split('-').reverse().join('.');
+const fmt=(v,time=true)=>new Intl.DateTimeFormat(document.documentElement.lang==='en'?'en-GB':'ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:time?'2-digit':undefined,minute:time?'2-digit':undefined,timeZone:'Europe/Moscow'}).format(new Date(typeof v==='number'?v*1000:v));
+const sourceNames=()=>({catalog:uiText('Привязки проектов'),telegram:uiText('Журнал Telegram'),journal:uiText('Журнал проекта'),codex:'Codex',chatgpt:'ChatGPT'});
 let projects=[],projectId='',atlasScroll=0,atlasStyle='map',atlasQuery='',atlasSource='';
 const shortName=v=>v;
-const countWord=(n,one,few,many)=>n+' '+(n%100>=11&&n%100<=14?many:n%10===1?one:n%10>=2&&n%10<=4?few:many);
-const countChats=n=>countWord(n,'чат','чата','чатов');
+const countWord=(n,one,few,many)=>n+' '+(document.documentElement.lang==='en'?(n===1?one:many):n%100>=11&&n%100<=14?many:n%10===1?one:n%10>=2&&n%10<=4?few:many);
+const countChats=n=>countWord(n,uiText('чат'),uiText('чата'),uiText('чатов'));
+// Only the bundled examples have predefined translated titles and answers.
+let lastSnapshot;
+function demoReply(value) {
+  if (!value || document.documentElement.lang !== 'en') return value;
+  return uiText(value).replace(/^Демо · сообщение принято локально\. Вложений: (\d+)\.$/,'Demo · message received locally. Attachments: $1.');
+}
+function localizedSnapshot(raw) {
+  if (document.documentElement.lang !== 'en') return raw;
+  if (!raw.demo) {
+    // Localize server placeholders only, never chat content or project names.
+    const local = structuredClone(raw);
+    for (const p of [local,...local.projects]) {
+      if (p.id==='unsorted' && p.title==='Без проекта') p.title='No project';
+      if (p.brief.sourceDateOnly && ['Нет подтверждённых решений','Обсуждения проекта. Управленческая сводка пока не подтверждена.'].includes(p.brief.status))
+        p.brief.status=uiText(p.brief.status);
+      for(const c of p.chats) if(c.snapshotOnly && ['Служебный чат · открыть в Codex','Архивная ссылка. Чат не восстановлен в рабочем списке.','Открыть историю в ChatGPT'].includes(c.summary))
+        c.summary=uiText(c.summary);
+    }
+    return local;
+  }
+  const copy=structuredClone(raw);
+  for (const p of [copy,...copy.projects]) {
+    const b=p.brief;
+    const example=Boolean(b.goal && b.metrics.length);
+    if(example) p.title=uiText(p.title);
+    for(const key of ['status','stage','goal','next']) b[key]=uiText(b[key]);
+    for(const item of [...b.tasks,...b.metrics]) item.label=uiText(item.label);
+    for(const chat of p.chats) {
+      if(example && chat.example!==false) chat.title=uiText(chat.title);
+      chat.summary=demoReply(chat.summary);
+    }
+  }
+  return copy;
+}
+window.addEventListener('atlas-language',()=>{
+  if (!lastSnapshot) return;
+  attachProjects(localizedSnapshot(lastSnapshot));
+  render();
+  updateBadge();
+  $('fresh').title=uiText('Свежесть источников · ')+data.version.slice(0,12);
+});
 function attachProjects(v){
   const {projects:extra=[],...pilot}=v;
   projects=[pilot,...extra].map(p=>({...p,version:v.version}));
@@ -128,8 +170,8 @@ function goHome(){
 }
 function updateBadge(){
   const bad=p=>p.errors.length||p.excluded;
-  $('fresh').textContent=projectId?(bad(data)?'Есть пробелы':data.day>data.brief.date?'Нужна сверка':'Авто · 15 с'):
-    projects.some(bad)?'Есть пробелы':'Авто · 15 с';
+  $('fresh').textContent=projectId?(bad(data)?uiText('Есть пробелы'):data.day>data.brief.date?uiText('Нужна сверка'):uiText('Авто · 15 с')):
+    projects.some(bad)?uiText('Есть пробелы'):uiText('Авто · 15 с');
 }
 function orbitCluster(p,peek){
   const mini=el('div','mini'+(p.chats.length>12?' double':''));
@@ -154,7 +196,7 @@ function orbitCluster(p,peek){
     mini.append(leaf);
   }
   const core=button(shortName(p.title),'core',()=>openProject(p.id));
-  core.setAttribute('aria-label','Открыть проект · '+p.title);
+  core.setAttribute('aria-label',uiText('Открыть проект · ')+p.title);
   core.append(el('small','',countChats(p.chats.length)));mini.append(core);
   return mini;
 }
@@ -170,15 +212,15 @@ function cluster(p){
     const n=p.chats.filter(c=>c.source===src).length;
     if(n)kinds.append(el('span','',src+' · '+n));
   }
-  const when=el('time','',p.chats.length?fmt(p.chats[0].at,false):'Нет чатов');when.title='Последняя активность';
+  const when=el('time','',p.chats.length?fmt(p.chats[0].at,false):uiText('Нет чатов'));when.title=uiText('Последняя активность');
   head.append(kinds,when);group.append(head);
   const peek=button(latestBrief(p),style==='map'?'peek':'clusterSummary',()=>openProject(p.id,'',true));
-  peek.title='Открыть сводку проекта';
+  peek.title=uiText('Открыть сводку проекта');
   if(style==='map')group.append(orbitCluster(p,peek));
   else group.append(heading('h2',button(shortName(p.title),'clusterTitle',()=>openProject(p.id))));
   group.append(peek);
   if(p.chats.length&&(style==='tree'||!p.match)){
-    if(style!=='map')group.append(el('h3','chatLabel','Чаты · '+p.chats.length));
+    if(style!=='map')group.append(el('h3','chatLabel',uiText('Чаты · ')+p.chats.length));
     const branch=el('div','branch');
     for(const c of p.chats){
       const entry=button('','searchHit',()=>openProject(p.id,c.id));
@@ -188,9 +230,9 @@ function cluster(p){
     group.append(branch);
   }
   const foot=el('div','groupFoot');
-  const open=button('Открыть','',()=>openProject(p.id));open.append(icon('right'));
-  open.setAttribute('aria-label','Перейти · '+p.title);
-  foot.append(button((p.brief.sourceDateOnly?'Источники':'Сводка')+' · '+date(p.brief.date),'',()=>openProject(p.id,'',true)),open);
+  const open=button(uiText('Открыть'),'',()=>openProject(p.id));open.append(icon('right'));
+  open.setAttribute('aria-label',uiText('Перейти · ')+p.title);
+  foot.append(button((p.brief.sourceDateOnly?uiText('Источники'):uiText('Сводка'))+' · '+date(p.brief.date),'',()=>openProject(p.id,'',true)),open);
   group.append(foot);return group;
 }
 const orderKey='atlas.projectOrder.v1';
@@ -207,7 +249,7 @@ function saveOrder(ids){
     if(ids.length)localStorage.setItem(orderKey,JSON.stringify(ids));
     else localStorage.removeItem(orderKey);
   }catch{
-    alert('Браузер не разрешил сохранить порядок проектов.');
+    alert(uiText('Браузер не разрешил сохранить порядок проектов.'));
     return;
   }
   showAtlas(false);
@@ -224,8 +266,8 @@ function enableOrder(groups){
   }
   items.forEach((card,index)=>{
     const grip=button('','orderGrip',()=>{});
-    grip.title='Перетащите проект или используйте стрелки, чтобы изменить порядок';
-    grip.setAttribute('aria-label','Переместить проект · '+projects.find(p=>p.id===card.dataset.project).title);
+    grip.title=uiText('Перетащите проект или используйте стрелки, чтобы изменить порядок');
+    grip.setAttribute('aria-label',uiText('Переместить проект · ')+projects.find(p=>p.id===card.dataset.project).title);
     grip.onkeydown=e=>{
       const columns=style==='tree'?1:getComputedStyle(groups).gridTemplateColumns.split(' ').length;
       const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-columns,ArrowDown:columns}[e.key];
@@ -283,32 +325,32 @@ function enableOrder(groups){
 }
 function projectForm(){
   const modal=el('dialog','projectCreate'),form=el('form'),field=el('input'),msg=el('p');
-  modal.setAttribute('aria-label','Создание проекта');
-  field.placeholder='Название проекта';field.maxLength=90;field.required=true;
-  field.setAttribute('aria-label','Название проекта');
-  const cancel=button('Отмена','',()=>modal.close()),save=el('button','newProject','Создать');
+  modal.setAttribute('aria-label',uiText('Создание проекта'));
+  field.placeholder=uiText('Название проекта');field.maxLength=90;field.required=true;
+  field.setAttribute('aria-label',uiText('Название проекта'));
+  const cancel=button(uiText('Отмена'),'',()=>modal.close()),save=el('button','newProject',uiText('Создать'));
   cancel.type='button';save.type='submit';
-  form.append(el('h2','','Новый проект'),field,el('p','','В деморежиме проект доступен до остановки сервера. В рабочем режиме будет создана папка и проект Codex.'),msg,cancel,save);
+  form.append(el('h2','',uiText('Новый проект')),field,el('p','',uiText('В деморежиме проект доступен до остановки сервера. В рабочем режиме будет создана папка и проект Codex.')),msg,cancel,save);
   modal.append(form);document.body.append(modal);
   modal.onclose=()=>modal.remove();
   form.onsubmit=async e=>{
     e.preventDefault();
     if(save.disabled)return;
-    save.disabled=true;msg.textContent='Создаём проект…';
+    save.disabled=true;msg.textContent=uiText('Создаём проект…');
     try{
       const r=await mapRequest('/work',{method:'POST',headers:{'X-Map':'1','Content-Type':'application/json'},body:JSON.stringify({action:'newProject',title:field.value.trim(),confirmed:true,request:crypto.randomUUID()})});
       if(!r.ok)throw Error(r.status);
       const result=await r.json();tag='';await update();
       modal.close();if(projects.some(p=>p.id===result.group))openProject(result.group);
     }catch(err){
-      msg.textContent=err.message==='409'?'Проверьте название. Такое имя уже занято или содержит недопустимые символы.':'Проверьте подключение Codex и список проектов перед повтором.';
+      msg.textContent=err.message==='409'?uiText('Проверьте название. Такое имя уже занято или содержит недопустимые символы.'):uiText('Проверьте подключение Codex и список проектов перед повтором.');
       save.disabled=false;
     }
   };
   modal.showModal();field.focus();
 }
 function latestBrief(p){
-  return p.brief.accepted?.length?'Решение · '+p.brief.accepted[0].text:p.brief.status;
+  return p.brief.accepted?.length?uiText('Решение · ')+p.brief.accepted[0].text:p.brief.status;
 }
 
 function showAtlas(home){
@@ -322,26 +364,26 @@ function showAtlas(home){
   const total=new Set(visible.flatMap(p=>p.chats.map(c=>c.id))).size;
   const bar=el('div','atlasTop'),groups=el('div','groups '+style);
   const filtered=!!(search.value.trim()||$('filter').value);
-  bar.append(el('h1','',countWord(visible.length,'проект','проекта','проектов')+' · '+countChats(total)),
-    el('span','',filtered?'Для перестановки сбросьте поиск и фильтр':'Тяните за ⠿, чтобы переместить проект'));
-  bar.append(button('＋ Новый проект','newProject',projectForm));
-  if(order.length&&!filtered)bar.append(button('Вернуть по активности','resetOrder',()=>saveOrder([])));
+  bar.append(el('h1','',countWord(visible.length,uiText('проект'),uiText('проекта'),uiText('проектов'))+' · '+countChats(total)),
+    el('span','',filtered?uiText('Для перестановки сбросьте поиск и фильтр'):uiText('Тяните за ⠿, чтобы переместить проект')));
+  bar.append(button(uiText('＋ Новый проект'),'newProject',projectForm));
+  if(order.length&&!filtered)bar.append(button(uiText('Вернуть по активности'),'resetOrder',()=>saveOrder([])));
   groups.append(...visible.map(cluster));
   panel.replaceChildren(bar,groups);
   if(!filtered)enableOrder(groups);
   $('notice').hidden=!!visible.length;
-  $('notice').textContent=visible.length?'':'Ничего не найдено. Измените поиск или источник.';
+  $('notice').textContent=visible.length?'':uiText('Ничего не найдено. Измените поиск или источник.');
   panel.scrollTop=offset;
 }
 function setupNavigation(){
   document.title=projectId?shortName(data.title)+' · Atlas.OG':'Atlas.OG';
   $('atlas').hidden=!!projectId;$('projectBar').hidden=!projectId;
-  $('homeLabel').textContent=projectId?'Все проекты':'Atlas.OG';
+  $('homeLabel').textContent=projectId?uiText('Все проекты'):'Atlas.OG';
   const backIcon=$('home').querySelector('.logo');
   for(const part of $('home').querySelectorAll('.brandmark,.emblem')) part.style.display=projectId?'none':'block';
   backIcon.hidden=$('homeLabel').hidden=!projectId;
   if(projectId) backIcon.replaceChildren(icon('left'));
-  search.placeholder=projectId?'Найти чат':'Проект или чат';
+  search.placeholder=projectId?uiText('Найти чат'):uiText('Проект или чат');
   search.setAttribute('aria-label',search.placeholder);
   for(const k of ['map','grid','tree'])$(k).setAttribute('aria-pressed',String(k===style));
   if(!projectId)return;
@@ -351,27 +393,27 @@ function setupNavigation(){
     if(p.id===projectId)continue;
     const linked=data.parent===p.id||p.parent===projectId;
     const shared=p.chats.some(c=>data.chats.some(d=>d.id===c.id));
-    if(linked||shared)rel.append(button((shared?'Общий чат · ':'Связь · ')+shortName(p.title),'',()=>openProject(p.id)));
+    if(linked||shared)rel.append(button((shared?uiText('Общий чат · '):uiText('Связь · '))+shortName(p.title),'',()=>openProject(p.id)));
   }
-  if(!data.readOnlyProject)rel.prepend(button('＋ Новый чат','newChat',()=>deskUI.open()));
+  if(!data.readOnlyProject)rel.prepend(button(uiText('＋ Новый чат'),'newChat',()=>deskUI.open()));
   const docs=data.brief.sources?.filter(s=>s.url.startsWith('https://')&&!s.url.startsWith('https://chatgpt.com/'))||[];
-  if(docs.length)rel.append(button('Материалы · '+docs.length,'',()=>openPanel('materials')));
-  rel.append(button('Развернуть сводку','',()=>openPanel('brief')));
+  if(docs.length)rel.append(button(uiText('Материалы · ')+docs.length,'',()=>openPanel('materials')));
+  rel.append(button(uiText('Развернуть сводку'),'',()=>openPanel('brief')));
 }
 function recent(){
   const a=[...Object.entries(data.drive),['chatgpt',data.chats.find(c=>c.cloud?.started)?.cloud.started||0],['codex',data.chats.find(c=>c.source==='Codex')?.at||0]].sort((a,b)=>b[1]-a[1])[0];
-  return a[1]?sourceNames[a[0]]+' · '+fmt(a[1]):'Нет данных';
+  return a[1]?sourceNames()[a[0]]+' · '+fmt(a[1]):uiText('Нет данных');
 }
-const summary=c=>c.excerpt?'Из ответа · '+c.excerpt:c.summary||(c.previous?.summary?
-  'Ранее · '+fmt(c.previous.at,false)+' · '+c.previous.summary:'Есть новая активность. Итог ждёт подтверждения.');
+const summary=c=>c.excerpt?uiText('Из ответа · ')+c.excerpt:c.summary||(c.previous?.summary?
+  uiText('Ранее · ')+fmt(c.previous.at,false)+' · '+c.previous.summary:uiText('Есть новая активность. Итог ждёт подтверждения.'));
 const reading=new Set(),sentAt=new Map(),loading=new WeakSet();
-const notices={
-  waiting:'В очереди · проверка каждые 15 мин',claimed:'Передаю в ChatGPT…',
-  sent:'Отправлено · жду ответ',unknown:'Отправка не подтверждена · автоповтора нет',
-  different:'В ветке другой вопрос · проверьте ответ',expired:'Очередь истекла · не отправлено',
-  conflict:'Ветка изменилась · не отправлено',answered:'Получен ответ ChatGPT',
-  interrupted:'Ответ прерван',no_text:'Нет нового текстового ответа'
-};
+const notices=()=>({
+  waiting:uiText('В очереди · проверка каждые 15 мин'),claimed:uiText('Передаю в ChatGPT…'),
+  sent:uiText('Отправлено · жду ответ'),unknown:uiText('Отправка не подтверждена · автоповтора нет'),
+  different:uiText('В ветке другой вопрос · проверьте ответ'),expired:uiText('Очередь истекла · не отправлено'),
+  conflict:uiText('Ветка изменилась · не отправлено'),answered:uiText('Получен ответ ChatGPT'),
+  interrupted:uiText('Ответ прерван'),no_text:uiText('Нет нового текстового ответа')
+});
 function locked(c){
   return pending.has(c.id)||!!(c.cloud&&(!c.cloud.available||
     !['completed','failed','interrupted'].includes(c.cloud.status)||
@@ -379,10 +421,10 @@ function locked(c){
 }
 function receiptText(c){
   if(delivery.has(c.id))return delivery.get(c.id);
-  if(!c.cloud)return c.live&&['running','decision','error'].includes(c.live.state)?liveTitle(c.live)+' · Откройте «Чат»':'';
+  if(!c.cloud)return c.live&&['running','decision','error'].includes(c.live.state)?liveTitle(c.live)+uiText(' · Откройте «Чат»'):'';
   const m=c.cloud;
-  if(!m.available)return m.checked?'Данные устарели · ждём сверку':'Ждём подключения · проверка каждые 15 мин';
-  return notices[m.state]||(locked(c)?'ChatGPT отвечает…':'');
+  if(!m.available)return m.checked?uiText('Данные устарели · ждём сверку'):uiText('Ждём подключения · проверка каждые 15 мин');
+  return notices()[m.state]||(locked(c)?uiText('ChatGPT отвечает…'):'');
 }
 function showResult(id,message){
   if(message)delivery.set(id,message);else delivery.delete(id);
@@ -409,27 +451,27 @@ async function readAnswer(card,c){
     const wait=sentAt.get(c.id);
     const older=previousAnswer(a,wait);
     if(wait&&!older&&a.text){
-      sentAt.delete(c.id);showResult(c.id,'Новый ответ в ветке');
+      sentAt.delete(c.id);showResult(c.id,uiText('Новый ответ в ветке'));
     }
-    const label=[a.available===false?'Нет свежих данных':'',older?'Предыдущий ответ':'',
-      a.at?fmt(a.at)+' МСК':'',a.truncated?'Фрагмент':''].filter(Boolean).join(' · ');
-    const body=a.text||(a.available===false?'Ожидаем синхронизацию ChatGPT.':
-      a.status==='completed'?'Текстового ответа нет.':'Ожидаем завершения ответа.');
+    const label=[a.available===false?uiText('Нет свежих данных'):'',older?uiText('Предыдущий ответ'):'',
+      a.at?fmt(a.at)+uiText(' МСК'):'',a.truncated?uiText('Фрагмент'):''].filter(Boolean).join(' · ');
+    const body=(c.demo?demoReply(a.text):a.text)||(a.available===false?uiText('Ожидаем синхронизацию ChatGPT.'):
+      a.status==='completed'?uiText('Текстового ответа нет.'):uiText('Ожидаем завершения ответа.'));
     if(box.lastElementChild?.textContent!==body||box.firstElementChild?.textContent!==label){
       box.replaceChildren(el('small','',label),el('p','',body));
       box.scrollTop=Number(box.dataset.scroll||0);delete box.dataset.scroll;
     }
-  }catch{box.textContent='Ответ недоступен. Обновите страницу карты.'}
+  }catch{box.textContent=uiText('Ответ недоступен. Обновите страницу карты.')}
   finally{loading.delete(box)}
 }
 function setReading(card,c,on){
   const toggle=card.querySelector('.toggle'),box=card.querySelector('.response');
   if(on)reading.add(c.id);else reading.delete(c.id);
   card.classList.toggle('reading',on);
-  toggle.textContent=on?'Сводка':'Ответ';
+  toggle.textContent=on?uiText('Сводка'):uiText('Ответ');
   toggle.setAttribute('aria-expanded',String(on));
   box.hidden=!on;card.querySelector('.summary').hidden=on;
-  if(on){if(!loading.has(box))box.textContent='Загружаю ответ…';readAnswer(card,c)}
+  if(on){if(!loading.has(box))box.textContent=uiText('Загружаю ответ…');readAnswer(card,c)}
   else box.replaceChildren();
 }
 async function submit(c){
@@ -438,14 +480,14 @@ async function submit(c){
   if(!text)return;
   const start=Date.now()/1000;
   pending.add(c.id);
-  showResult(c.id,'Проверяю адресата…');
+  showResult(c.id,uiText('Проверяю адресата…'));
   if(!requests.has(c.id))requests.set(c.id,crypto.randomUUID());
   try{
     const r=await mapRequest('/send',{method:'POST',headers:{'X-Map':'1','Content-Type':'application/json'},
       body:JSON.stringify({id:c.id,version:c.version,text,confirmed:true,request:requests.get(c.id)}),signal:AbortSignal.timeout(30000)});
     if(!r.ok){
       if(r.status===409){
-        requests.delete(c.id);showResult(c.id,'Ветка изменилась или занята. Проверьте черновик.');
+        requests.delete(c.id);showResult(c.id,uiText('Ветка изменилась или занята. Проверьте черновик.'));
         update();return;
       }
       throw Error();
@@ -457,41 +499,41 @@ async function submit(c){
         c.cloud.state=state;showResult(c.id,'');
       }else{
         sentAt.set(c.id,start);
-        showResult(c.id,state==='queued'?'В очереди Codex':'В очереди · запуск ещё не подтверждён');
+        showResult(c.id,state==='queued'?uiText('В очереди Codex'):uiText('В очереди · запуск ещё не подтверждён'));
       }
       const card=document.querySelector('[data-id="'+c.id+'"]');
       if(card)setReading(card,c,true);
       update();
     }else if(state==='unavailable'){
-      requests.delete(c.id);showResult(c.id,'Codex недоступен. Текст сохранён в плитке.');
+      requests.delete(c.id);showResult(c.id,uiText('Codex недоступен. Текст сохранён в плитке.'));
     }else throw Error();
   }catch{
-    showResult(c.id,'Статус неизвестен. Проверьте оригинал ↗');
+    showResult(c.id,uiText('Статус неизвестен. Проверьте оригинал ↗'));
   }finally{
     pending.delete(c.id);showResult(c.id,delivery.get(c.id));
   }
 }
 function compose(c,card){
   const wrap=el('div','compose'),input=el('textarea'),cloud=c.source==='ChatGPT';
-  input.rows=1;input.maxLength=cloud?4000:32000;input.placeholder='Написать в '+c.source+'…';
-  input.setAttribute('aria-label','Сообщение · '+c.title);
+  input.rows=1;input.maxLength=cloud?4000:32000;input.placeholder=uiText('Написать в ')+c.source+'…';
+  input.setAttribute('aria-label',uiText('Сообщение · ')+c.title);
   input.value=drafts.get(c.id)||'';
   const send=button('','write',()=>{
     if(!input.value.trim())return input.focus();
     if(locked(c))return;
     if(!cloud)return deskUI.open(c.id,true);
-    mode='send';$('dialogTitle').textContent='Отправить в '+c.source+'?';
+    mode='send';$('dialogTitle').textContent=uiText('Отправить в ')+c.source+'?';
     const body=$('body');
     body.replaceChildren(el('h3','',c.title),el('p','preview',input.value),
-      el('p','hint',cloud?'В этой ветке ChatGPT запустится модель. Проверка раз в 15 мин. До отправки оставьте сервер карты и Codex включёнными. Остановка сервера очистит очередь.':'Сообщение продолжит эту ветку и может запустить работу модели.'));
+      el('p','hint',cloud?uiText('В этой ветке ChatGPT запустится модель. Проверка раз в 15 мин. До отправки оставьте сервер карты и Codex включёнными. Остановка сервера очистит очередь.'):uiText('Сообщение продолжит эту ветку и может запустить работу модели.')));
     const actions=el('div','actions');
-    actions.append(button('Отмена','soft',()=>dialog.close()),button('Отправить','primary',()=>{
+    actions.append(button(uiText('Отмена'),'soft',()=>dialog.close()),button(uiText('Отправить'),'primary',()=>{
       dialog.close();submit(c);
     }));
     body.append(actions);dialog.showModal();
   });
   send.append(icon('send'));
-  send.title='Отправить в '+c.source;
+  send.title=uiText('Отправить в ')+c.source;
   send.setAttribute('aria-label',send.title);
   input.oninput=()=>{
     if(input.value)drafts.set(c.id,input.value);else drafts.delete(c.id);
@@ -516,26 +558,26 @@ function tile(c,i){
   const card=el('article','tile '+cards[i+1].tone);
   card.dataset.id=c.id;
   const meta=el('div','meta'),rank=el('b','rank',String(i+1).padStart(2,'0'));
-  const a=c.demo?button('Демо','',()=>centerCard(c.id)):link('',c.url);a.title=c.demo?'Показать пример':'Открыть в '+c.source;a.setAttribute('aria-label',a.title+' · '+c.title);
+  const a=c.demo?button(uiText('Демо'),'',()=>centerCard(c.id)):link('',c.url);a.title=c.demo?uiText('Показать пример'):uiText('Открыть в ')+c.source;a.setAttribute('aria-label',a.title+' · '+c.title);
   meta.append(rank,el('span','source',c.source),el('time','',fmt(c.at)),a);
   if(c.live){
-    const open=button('Чат','fullChat',()=>deskUI.open(c.id));
+    const open=button(uiText('Чат'),'fullChat',()=>deskUI.open(c.id));
     open.dataset.state=c.live.state;
-    open.title=liveTitle(c.live)+' · История и файлы';
-    open.setAttribute('aria-label','Чат · '+c.title+' · '+liveTitle(c.live));
+    open.title=liveTitle(c.live)+uiText(' · История и файлы');
+    open.setAttribute('aria-label',uiText('Чат · ')+c.title+' · '+liveTitle(c.live));
     meta.insertBefore(open,a);
   }
   const title=button(c.title,'title',()=>{if(style==='map')centerCard(c.id);else card.querySelector('textarea')?.focus()});
   const caption=style==='map'?title:heading('h2',title);
   const text=el('p','summary'+(c.previous?' prior':''),summary(c));
-  if(c.previous&&!c.excerpt)text.title='Это предыдущий итог. Новая активность ждёт сверки.';
+  if(c.previous&&!c.excerpt)text.title=uiText('Это предыдущий итог. Новая активность ждёт сверки.');
   const head=el('div','subject');
   if(c.related)a.before(link('ChatGPT',c.related));
   if(c.snapshotOnly){
-    head.append(caption);card.append(meta,head,text,c.demo?el('small','','Демо · учебный пример'):link('Открыть в '+c.source,c.url),el('small','receipt','Снимок · прямая отправка выключена'));
+    head.append(caption);card.append(meta,head,text,c.demo?el('small','',uiText('Демо · учебный пример')):link(uiText('Открыть в ')+c.source,c.url),el('small','receipt',uiText('Снимок · прямая отправка выключена')));
     return card;
   }
-  const toggle=button('Ответ','toggle',()=>setReading(card,c,!reading.has(c.id)));
+  const toggle=button(uiText('Ответ'),'toggle',()=>setReading(card,c,!reading.has(c.id)));
   const answer=el('div','response');answer.tabIndex=0;
   head.append(caption,toggle);
   card.append(meta,head,text,answer);compose(c,card);
@@ -564,46 +606,46 @@ function restoreBrief(region){
 function appendChats(root,items){
   for(const [i,item] of items.entries()){
     const row=el('section','digestRow');
-    const stamp=[item.source,item.earlier?'Ранее':'',item.at?fmt(item.at,false):''].filter(Boolean);
+    const stamp=[item.source,item.earlier?uiText('Ранее'):'',item.at?fmt(item.at,false):''].filter(Boolean);
     row.append(el('small','',stamp.join(' · ')),el('strong','',String(i+1).padStart(2,'0')+'  '+item.title),el('p','',item.body));
-    if(item.earlier)row.append(el('small','awaiting','Новая активность ждёт сверки'));
+    if(item.earlier)row.append(el('small','awaiting',uiText('Новая активность ждёт сверки')));
     root.append(row);
   }
 }
 function project(){
   const b=data.brief,hub=el('article','hub');
   const head=el('div','hubhead');
-  const info=el('span','eyebrow',(b.sourceDateOnly?'Источники · ':'Сводка · ')+date(b.date));
-  const expand=button('','expand',()=>openPanel('brief'));expand.append(icon('fit'));expand.title='Открыть полную сводку';expand.setAttribute('aria-label',expand.title);
+  const info=el('span','eyebrow',(b.sourceDateOnly?uiText('Источники · '):uiText('Сводка · '))+date(b.date));
+  const expand=button('','expand',()=>openPanel('brief'));expand.append(icon('fit'));expand.title=uiText('Открыть полную сводку');expand.setAttribute('aria-label',expand.title);
   head.append(info,expand);
   const name=button(shortName(data.title),'projectName'+(data.title.length>16?' long':''),()=>openPanel('brief'));
   hub.append(head,style==='map'?name:heading('h1',name),el('div','stage',b.stage));
   const report=projectText(b,data.chats);
   const tabs=el('div','briefTabs'),scroll=el('div','briefScroll');
   scroll.tabIndex=0;scroll.setAttribute('role','region');
-  const options=[['overview','Обзор'],['chats','Все чаты · '+report.items.length],['tasks','Задачи']];
+  const options=[['overview',uiText('Обзор')],['chats',uiText('Все чаты · ')+report.items.length],['tasks',uiText('Задачи')]];
   function fill(){
     for(const t of tabs.children)t.setAttribute('aria-pressed',String(t.dataset.key===briefTab));
-    scroll.setAttribute('aria-label',options.find(([key])=>key===briefTab)[1]+' · сводка проекта');
+    scroll.setAttribute('aria-label',options.find(([key])=>key===briefTab)[1]+uiText(' · сводка проекта'));
     scroll.replaceChildren();
     if(briefTab==='chats'){
       appendChats(scroll,report.items);
     }else if(briefTab==='tasks'){
-      scroll.append(el('h3','','Открытые задачи'+(b.owner?' · '+b.owner:'')));
+      scroll.append(el('h3','',uiText('Открытые задачи')+(b.owner?' · '+b.owner:'')));
       if(b.next)scroll.append(el('p','',b.next));
-      if(!b.tasks.length)scroll.append(el('p','','В сводке нет подтверждённых открытых сроков.'));
+      if(!b.tasks.length)scroll.append(el('p','',uiText('В сводке нет подтверждённых открытых сроков.')));
       for(const t of b.tasks){
         const row=el('section','digestRow');
-        const label=t.state==='late'?'Просрочено · ':t.state==='today'?'Сегодня · ':'';
+        const label=t.state==='late'?uiText('Просрочено · '):t.state==='today'?uiText('Сегодня · '):'';
         row.append(el('small',t.state==='late'?'overdue':'',label+date(t.date)+(t.owner?' · '+t.owner:'')),el('p','',t.label));
         scroll.append(row);
       }
     }else{
       if(b.accepted?.length){
-        const r=b.accepted[0];scroll.append(el('h3','','Решение · '+date(r.day)),el('p','',r.text));
+        const r=b.accepted[0];scroll.append(el('h3','',uiText('Решение · ')+date(r.day)),el('p','',r.text));
       }
       for(const {title,body} of report.sections){if(title)scroll.append(el('h3','',title));scroll.append(el('p','',body))}
-      scroll.append(button('Итоги всех чатов →','jump',()=>tabs.children[1].click()));
+      scroll.append(button(uiText('Итоги всех чатов →'),'jump',()=>tabs.children[1].click()));
       const metrics=el('div','metrics');
       for(const item of b.metrics){
         const box=el('div','metric');
@@ -611,7 +653,7 @@ function project(){
       }
       scroll.append(metrics);
     }
-    scroll.append(button('Все задачи и источники ↗','jump',()=>openPanel('brief')));
+    scroll.append(button(uiText('Все задачи и источники ↗'),'jump',()=>openPanel('brief')));
     if(scroll.isConnected)restoreBrief(scroll);
   }
   for(const [key,label] of options){
@@ -682,7 +724,7 @@ function draw(){
     const section=el('section','chatSection');
     const group=el('div','chatgrid');
     group.append(...nodes.slice(1));
-    section.append(el('h2','chatLabel','Чаты · '+rows.length),group);
+    section.append(el('h2','chatLabel',uiText('Чаты · ')+rows.length),group);
     root.append(nodes[0],section);
   }else root.append(...nodes);
   if(style==='map'){
@@ -711,86 +753,86 @@ function render(home=false){
   $('stamp').textContent=recent();
   for(const k of ['map','grid','tree'])$(k).setAttribute('aria-pressed',String(k===style));
   $('notice').hidden=!!rows.length;
-  $('notice').textContent=rows.length?'':'Чатов по этому запросу нет. Измените поиск или источник.';
+  $('notice').textContent=rows.length?'':uiText('Чатов по этому запросу нет. Измените поиск или источник.');
   draw();
 }
 function openPanel(type){
   mode=type;
   const b=data?.brief,body=$('body');
   body.replaceChildren();
-  $('dialogTitle').textContent=type==='materials'?'Материалы · '+shortName(data.title):type==='brief'?shortName(data.title):'Свежесть источников';
+  $('dialogTitle').textContent=type==='materials'?uiText('Материалы · ')+shortName(data.title):type==='brief'?shortName(data.title):uiText('Свежесть источников');
   function section(title,text){
     body.append(el('h3','',title));if(text)body.append(el('p','',text));
   }
   function group(title,red=false){
     const g=el('details');g.append(el('summary',red?'red':'',title));body.append(g);return g;
   }
-  if(!data)section('Нет связи с локальным сервером','Проверьте окно запуска карты.');
+  if(!data)section(uiText('Нет связи с локальным сервером'),uiText('Проверьте окно запуска карты.'));
   else if(!projectId){
-    section('Все проекты','Даты чатов Codex проверяются локально каждые 15 секунд. Дату подтверждённой сводки показываем отдельно.');
+    section(uiText('Все проекты'),uiText('Даты чатов Codex проверяются локально каждые 15 секунд. Дату подтверждённой сводки показываем отдельно.'));
     for(const p of visibleProjects(projects,'','')){
       const item=el('article');
       const n=p.chats.filter(c=>!c.summary).length;
-      item.append(button(shortName(p.title),'jump',()=>openProject(p.id)),el('small','',(p.chats.length?'Последний чат · '+fmt(p.chats[0].at):'Нет чатов')+' · '+(p.brief.sourceDateOnly?'Источники':'Сводка')+' · '+date(p.brief.date)));
-      if(n||p.excluded)item.append(el('small','',n+' итогов ждут проверки · недоступно '+p.excluded));
-      if(p.errors.length)item.append(el('small','red',p.errors.map(k=>sourceNames[k]).join(', ')));
+      item.append(button(shortName(p.title),'jump',()=>openProject(p.id)),el('small','',(p.chats.length?uiText('Последний чат · ')+fmt(p.chats[0].at):uiText('Нет чатов'))+' · '+(p.brief.sourceDateOnly?uiText('Источники'):uiText('Сводка'))+' · '+date(p.brief.date)));
+      if(n||p.excluded)item.append(el('small','',n+uiText(' итогов ждут проверки · недоступно ')+p.excluded));
+      if(p.errors.length)item.append(el('small','red',p.errors.map(k=>sourceNames()[k]).join(', ')));
       body.append(item);
     }
   }
   else if(type==='materials'&&b){
     for(const s of b.sources.filter(s=>s.url.startsWith('https://')&&!s.url.startsWith('https://chatgpt.com/'))){
       const row=el('article');
-      row.append(el('small','',(s.imported?'Из прежней карты · ':'')+date(s.date)),link(s.label,s.url));
+      row.append(el('small','',(s.imported?uiText('Из прежней карты · '):'')+date(s.date)),link(s.label,s.url));
       body.append(row);
     }
   }
   else if(type==='brief'&&b){
-    section('Решения из чатов','Напишите в чате проекта отдельной строкой «Решили: …» или «Утверждаю: …». Вопросы и предложения не записываются.');
+    section(uiText('Решения из чатов'),uiText('Напишите в чате проекта отдельной строкой «Решили: …» или «Утверждаю: …». Вопросы и предложения не записываются.'));
     for(const r of b.accepted||[]){
       const row=el('article');row.append(el('p','',r.text),button(date(r.day)+' · '+r.origin+' · '+r.title,'jump',()=>{dialog.close();deskUI.open(r.chat)}));body.append(row);
     }
     if(data.event) {
-      section('Новое в источниках',recent());
-      body.append(el('small','','Версия изменилась. Содержание сводки требует отдельного подтверждения.'));
+      section(uiText('Новое в источниках'),recent());
+      body.append(el('small','',uiText('Версия изменилась. Содержание сводки требует отдельного подтверждения.')));
     }
-    section(b.stage||'Проект',b.goal||b.status);
-    body.append(el('small','',(b.sourceDateOnly?'Последний источник от ':'Сводка на ')+date(b.date)+(b.owner?' · Координатор — '+b.owner:'')));
+    section(b.stage||uiText('Проект'),b.goal||b.status);
+    body.append(el('small','',(b.sourceDateOnly?uiText('Последний источник от '):uiText('Сводка на '))+date(b.date)+(b.owner?uiText(' · Координатор — ')+b.owner:'')));
     const report=projectText(b,data.chats);
-    const all=group('Итоги всех чатов · '+report.items.length);
+    const all=group(uiText('Итоги всех чатов · ')+report.items.length);
     appendChats(all,report.items);
-    const overview=group('Текстовая сводка проекта');
+    const overview=group(uiText('Текстовая сводка проекта'));
     for(const s of report.sections)overview.append(el('h3','',s.title),el('p','',s.body));
-    section('Статус',b.status);
-    if(b.next)section('Ближайший шаг',b.next);
+    section(uiText('Статус'),b.status);
+    if(b.next)section(uiText('Ближайший шаг'),b.next);
     const late=b.tasks.filter(t=>t.state==='late');
-    section('Открытые задачи и сроки');
-    body.append(el('small','','По сводке от '+date(b.date)+'. Сроки по Москве. Выполнение после сверки неизвестно.'));
+    section(uiText('Открытые задачи и сроки'));
+    body.append(el('small','',uiText('По сводке от ')+date(b.date)+uiText('. Сроки по Москве. Выполнение после сверки неизвестно.')));
     const task=t=>{
       const row=el('article');
-      row.append(el('strong','',date(t.date)+(t.state==='today'?' · Сегодня':'')+'  '),document.createTextNode(t.label+(t.owner?' · '+t.owner:'')));
+      row.append(el('strong','',date(t.date)+(t.state==='today'?uiText(' · Сегодня'):'')+'  '),document.createTextNode(t.label+(t.owner?' · '+t.owner:'')));
       return row;
     };
     b.tasks.filter(t=>t.state!=='late').forEach(t=>body.append(task(t)));
     if(late.length){
-      const g=group('Просрочено по снимку · '+late.length,true);
+      const g=group(uiText('Просрочено по снимку · ')+late.length,true);
       late.forEach(t=>g.append(task(t)));
     }
-    if(!b.tasks.length)body.append(el('p','','Нет подтверждённых открытых сроков.'));
-    if(b.metrics.length)section('Ключевые показатели');
+    if(!b.tasks.length)body.append(el('p','',uiText('Нет подтверждённых открытых сроков.')));
+    if(b.metrics.length)section(uiText('Ключевые показатели'));
     for(const m of b.metrics){
       const row=el('article');row.append(el('small','',m.label),el('strong','',m.value));body.append(row);
     }
-    if(b.change&&b.change!==b.status||b.decision)section('Последние решения и события',b.change);
+    if(b.change&&b.change!==b.status||b.decision)section(uiText('Последние решения и события'),b.change);
     if(b.decision)body.append(el('p','',b.decision));
-    if(b.waiting)section('Риски и открытые вопросы',b.status.split('. ').at(-1));
-    if(b.waiting)body.append(el('p','','Ожидаются подтверждения. '+b.waiting));
+    if(b.waiting)section(uiText('Риски и открытые вопросы'),b.status.split('. ').at(-1));
+    if(b.waiting)body.append(el('p','',uiText('Ожидаются подтверждения. ')+b.waiting));
     for(const note of b.history||[]){
-      const past=group('Архив сводок · '+note.title);
+      const past=group(uiText('Архив сводок · ')+note.title);
       const text=el('p','',note.text);text.style.whiteSpace='pre-wrap';past.append(text);
     }
     if(b.archiveChats?.length){
-      const archive=group('Архив карточек чатов · '+b.archiveChats.length);
-      archive.append(el('small','','Архивный снимок. Для актуальной переписки откройте оригинал.'));
+      const archive=group(uiText('Архив карточек чатов · ')+b.archiveChats.length);
+      archive.append(el('small','',uiText('Архивный снимок. Для актуальной переписки откройте оригинал.')));
       for(const record of b.archiveChats){
         const row=el('details');
         row.append(el('summary','',record.title));
@@ -802,34 +844,34 @@ function openPanel(type){
         archive.append(row);
       }
     }
-    const g=group('Источники · '+b.sources.length);
+    const g=group(uiText('Источники · ')+b.sources.length);
     for(const s of b.sources){
       const row=el('article');row.append(el('small','',date(s.date)),link(s.label,s.url));g.append(row);
     }
-    body.append(button('Проверить свежесть данных ›','jump',()=>openPanel('status')));
-  }else if(type==='brief')section('Сводка ждёт сверки','Изменились данные или версия списка задач. Прежние сроки скрыты.');
+    body.append(button(uiText('Проверить свежесть данных ›'),'jump',()=>openPanel('status')));
+  }else if(type==='brief')section(uiText('Сводка ждёт сверки'),uiText('Изменились данные или версия списка задач. Прежние сроки скрыты.'));
   else{
-    section('Автообновление на Mac','Каждые 15 секунд сервер проверяет даты сообщений Codex.');
-    if(data.errors.length)section('Нет доступа',data.errors.map(k=>sourceNames[k]).join(', '));
+    section(uiText('Автообновление на Mac'),uiText('Каждые 15 секунд сервер проверяет даты сообщений Codex.'));
+    if(data.errors.length)section(uiText('Нет доступа'),data.errors.map(k=>sourceNames()[k]).join(', '));
     if(data.event){
       const e=data.event;
-      section('Изменение обнаружено',sourceNames[e.source]+' · '+fmt(e.seen)+' МСК');
-      body.append(el('small','','Зафиксировано автоматически. Смена версии документа сама по себе не подтверждает новое решение.'));
+      section(uiText('Изменение обнаружено'),sourceNames()[e.source]+' · '+fmt(e.seen)+uiText(' МСК'));
+      body.append(el('small','',uiText('Зафиксировано автоматически. Смена версии документа сама по себе не подтверждает новое решение.')));
     }
     const latest=data.chats.find(c=>c.source==='Codex');
-    section('Codex',latest?fmt(latest.at)+' · Последнее сообщение пользователя':'Нет доступных данных');
-    if(Object.keys(data.drive||{}).length)for(const [key,label] of [['telegram','Telegram · рабочая группа'],['journal','Журнал проекта']]){
-      section(label,data.drive[key]?fmt(data.drive[key])+' · Версия документа':'Нет данных');
-      const ref=b.sources.find(s=>key==='telegram'?s.label.includes('Telegram'):s.label.includes('Журнал проекта'));
-      if(ref)body.append(link('Открыть документ',ref.url.split('#')[0]));
+    section('Codex',latest?fmt(latest.at)+uiText(' · Последнее сообщение пользователя'):uiText('Нет доступных данных'));
+    if(Object.keys(data.drive||{}).length)for(const [key,label] of [['telegram',uiText('Telegram · рабочая группа')],['journal',uiText('Журнал проекта')]]){
+      section(label,data.drive[key]?fmt(data.drive[key])+uiText(' · Версия документа'):uiText('Нет данных'));
+      const ref=b.sources.find(s=>key==='telegram'?s.label.includes('Telegram'):/Журнал проекта|Project log/i.test(s.label));
+      if(ref)body.append(link(uiText('Открыть документ'),ref.url.split('#')[0]));
     }
-    section(b.sourceDateOnly?'Последний источник':'Сводка проекта',date(b.date)+(b.change?' · '+b.change:''));
+    section(b.sourceDateOnly?uiText('Последний источник'):uiText('Сводка проекта'),date(b.date)+(b.change?' · '+b.change:''));
     const cloud=data.chats.find(c=>c.source==='ChatGPT');
     const ready=data.chats.filter(c=>c.cloud?.available).length;
-    if(cloud?.snapshotOnly)section('ChatGPT','Доступны ссылки на оригиналы. Дата обновления списка не подтверждает актуальность итогов.');
-    else if(cloud)section('ChatGPT · каждые 15 минут','Доступно веток — '+ready+'. Последняя проверка — '+(cloud?.cloud.checked?fmt(cloud.cloud.checked)+' МСК':'ожидается')+'. Передача через Codex работает при включённом Mac. Сводки обновляются отдельно.');
-    section('Полнота','Вне доступа из разрешённого списка — '+data.excluded+'. Ожидают сверки итогов — '+data.chats.filter(c=>!c.summary).length+'.');
-    body.append(el('small','','Версия '+data.version.slice(0,12)+(b?' · Сводка '+b.version.slice(0,12):'')));
+    if(cloud?.snapshotOnly)section('ChatGPT',uiText('Доступны ссылки на оригиналы. Дата обновления списка не подтверждает актуальность итогов.'));
+    else if(cloud)section(uiText('ChatGPT · каждые 15 минут'),uiText('Доступно веток — ')+ready+uiText('. Последняя проверка — ')+(cloud?.cloud.checked?fmt(cloud.cloud.checked)+uiText(' МСК'):uiText('ожидается'))+uiText('. Передача через Codex работает при включённом Mac. Сводки обновляются отдельно.'));
+    section(uiText('Полнота'),uiText('Вне доступа из разрешённого списка — ')+data.excluded+uiText('. Ожидают сверки итогов — ')+data.chats.filter(c=>!c.summary).length+'.');
+    body.append(el('small','',uiText('Версия ')+data.version.slice(0,12)+(b?uiText(' · Сводка ')+b.version.slice(0,12):'')));
   }
   if(!dialog.open)dialog.showModal();
   dialog.scrollTop=0;
@@ -844,20 +886,21 @@ async function update(){
       const v=await r.json();
       if(movingProject)return;
       const previous=data,oldGroups=projects;
-      attachProjects(v);
+      lastSnapshot=v;
+      attachProjects(localizedSnapshot(v));
       deskUI.changed();
       for(const p of projects){
         const oldGroup=oldGroups.find(x=>x.id===p.id);
         for(const c of p.chats){
           const old=oldGroup?.chats.find(x=>x.id===c.id)?.cloud;
           if(old?.state==='waiting'&&c.cloud?.state==='idle'&&!c.cloud.checked)
-            delivery.set(c.id,'Сервер перезапущен · проверьте отправку');
+            delivery.set(c.id,uiText('Сервер перезапущен · проверьте отправку'));
         }
       }
       if(!projectId||!previous||data.brief.version!==previous.brief.version||data.day!==previous.day||JSON.stringify(data.chats)!==JSON.stringify(previous.chats))render();
       else $('stamp').textContent=recent();
       tag=r.headers.get('ETag');
-      $('fresh').title='Свежесть источников · '+data.version.slice(0,12);
+      $('fresh').title=uiText('Свежесть источников · ')+data.version.slice(0,12);
       if(dialog.open&&mode!=='send')openPanel(mode);
     }else deskUI.changed();
     for(const card of document.querySelectorAll('.reading')){
@@ -866,10 +909,10 @@ async function update(){
     }
     updateBadge();
   }catch{
-    tag='';data=null;projects=[];rows=[];dialog.close();$('atlas').replaceChildren();$('projectBar').hidden=true;
+    lastSnapshot=null;tag='';data=null;projects=[];rows=[];dialog.close();$('atlas').replaceChildren();$('projectBar').hidden=true;
     world.replaceChildren();list.replaceChildren();$('stamp').textContent='';
-    $('fresh').textContent='Ошибка';$('notice').hidden=false;
-    $('notice').textContent='Нет связи с картой. Повторная попытка через 5 секунд.';
+    $('fresh').textContent=uiText('Ошибка');$('notice').hidden=false;
+    $('notice').textContent=uiText('Нет связи с картой. Повторная попытка через 5 секунд.');
   }finally{busy=false}
 }
 $('home').onclick=goHome;
